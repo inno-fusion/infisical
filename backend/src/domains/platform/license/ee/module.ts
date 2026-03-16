@@ -12,6 +12,7 @@ export type TLicenseEeDeps = {
     | "LICENSE_SERVER_V2_SERVICE_KEY"
     | "LICENSE_SERVER_URL"
     | "INTERNAL_REGION"
+    | "ENTERPRISE_BYPASS"
     | "isCloud"
   >;
 };
@@ -25,8 +26,13 @@ export class LicenseEeModule {
     const licenseKeyConfig = getLicenseKeyConfig(envConfig);
     this.licenseServerClient = LicenseServerClient.fromConfig({
       envConfig,
-      isOffline: isOfflineLicenseKey(licenseKeyConfig)
+      isOffline: envConfig.ENTERPRISE_BYPASS || isOfflineLicenseKey(licenseKeyConfig)
     });
-    this.licensePolicyService = new LicensePolicyService(envConfig.isCloud, licenseKeyConfig, this.licenseServerClient);
+    this.licensePolicyService = new LicensePolicyService(
+      envConfig.isCloud,
+      licenseKeyConfig,
+      this.licenseServerClient,
+      envConfig.ENTERPRISE_BYPASS
+    );
   }
 }

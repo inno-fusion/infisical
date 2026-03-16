@@ -10,6 +10,7 @@ import { TLicenseServerEntitlements } from "../dependencies";
 import {
   cloudPlanFeatures,
   communityFeatures,
+  localEnterpriseFeatures,
   offlineV1LicenseFeatures,
   selfHostedLicenseFeatures
 } from "./entitlement-projection";
@@ -56,12 +57,20 @@ export class LicensePolicyService implements TLicensePolicyService {
   constructor(
     private readonly isCloud: boolean,
     private readonly licenseKeyConfig: TLicenseKeyConfig,
-    private readonly licenseServerEntitlements: TLicenseServerEntitlements
+    private readonly licenseServerEntitlements: TLicenseServerEntitlements,
+    private readonly localEnterprise = false
   ) {}
 
   // The service key wins over a license key: it is what makes the instance Infisical Cloud. Anything that
   // fails to resolve leaves the community edition.
   async resolveInstanceEntitlements(): Promise<InstanceEntitlements> {
+    if (this.localEnterprise) {
+      return InstanceEntitlements.restore({
+        instanceType: InstanceType.EnterpriseOnPremOffline,
+        features: localEnterpriseFeatures(),
+        licenseId: null
+      });
+    }
     const { isCloud, licenseKeyConfig } = this;
     try {
       if (isCloud) return InstanceEntitlements.restore({ ...community().toJSON(), instanceType: InstanceType.Cloud });
@@ -76,7 +85,9 @@ export class LicensePolicyService implements TLicensePolicyService {
   }
 
   hasOnlineLicense(): boolean {
-    return !this.isCloud && this.licenseKeyConfig.isValid && this.licenseKeyConfig.type === LicenseType.Online;
+    return (
+      !this.localEnterprise && !this.isCloud && this.licenseKeyConfig.isValid && this.licenseKeyConfig.type === LicenseType.Online
+    );
   }
 
   // Nothing to invalidate first: the License Server answers live.

@@ -122,11 +122,12 @@ export class LicenseModule {
       { concurrency: 5 }
     );
 
+    const instance = this.licenseService.getInstanceEntitlements();
     this.deps.cronJob.register({
       name: "license-usage-flush",
       pattern: "0 0 * * *",
       runHashTtlS: 60 * 60,
-      enabled: !this.licenseService.getInstanceEntitlements().isCloud() && !this.deps.licensePolicyService.isOffline(),
+      enabled: !instance.isCloud() && !instance.plan().isOffline && !this.deps.licensePolicyService.isOffline(),
       handler: async () => this.usageReportService.flushInstanceUsage()
     });
   }
