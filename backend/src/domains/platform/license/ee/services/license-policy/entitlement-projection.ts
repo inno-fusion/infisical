@@ -83,6 +83,86 @@ const withSelfHostedLicenseBase = (defaults: TInstanceFeatures): TInstanceFeatur
 // What an unlicensed self-hosted instance gets.
 export const communityFeatures = (): TInstanceFeatures => getDefaultOnPremFeatures();
 
+const enterpriseOverrides: Partial<TInstanceFeatures> = {
+  slug: "enterprise",
+  isOffline: true,
+  subOrganization: true,
+  dynamicSecret: true,
+  pitRecovery: true,
+  ipAllowlisting: true,
+  rbac: true,
+  customAlerts: true,
+  auditLogs: true,
+  auditLogsRetentionDays: null,
+  auditLogStreams: true,
+  auditLogStreamLimit: null,
+  githubOrgSync: true,
+  samlSSO: true,
+  enforceGoogleSSO: true,
+  hsm: true,
+  oidcSSO: true,
+  secretAccessInsights: true,
+  scim: true,
+  ldap: true,
+  groups: true,
+  secretApproval: true,
+  secretRotation: true,
+  instanceUserManagement: true,
+  externalKms: true,
+  rateLimits: {
+    readLimit: 600,
+    writeLimit: 2000,
+    secretsLimit: 400
+  },
+  kmsPqc: true,
+  enforceMfa: true,
+  projectTemplates: true,
+  kmip: true,
+  gateway: true,
+  gatewayPool: true,
+  pamEnterpriseAlerting: true,
+  secretScanning: true,
+  enterpriseSecretSyncs: true,
+  enterpriseAppConnections: true,
+  machineIdentityAuthTemplates: true,
+  fips: true,
+  eventSubscriptions: true,
+  secretShareExternalBranding: true,
+  honeyTokens: true,
+  honeyTokenLimit: null,
+  agentVaultByoS3: true,
+  agentVaultManagedStorage: true,
+  agentVaultSessionLogRetentionDays: null,
+  agentVaultHooks: true,
+  pkiEst: true,
+  pkiOcsp: true,
+  pkiAwsKmsSigning: true,
+  pkiScep: true,
+  pkiMicrosoftAutoenrollment: true,
+  pkiPqc: true,
+  pkiEnterpriseCaIntegrations: true,
+  pkiExternalIntermediateCa: true,
+  pkiCrossSignedCa: true,
+  pkiDiscovery: true,
+  pkiEnterpriseAlerting: true,
+  pkiApprovals: true,
+  pkiSyncs: true,
+  pkiLegacyTemplates: true,
+  pkiCodeSigning: true,
+  maxCas: null,
+  maxInternalCas: null,
+  maxCertificates: null,
+  maxWildcardCertificates: null,
+  maxSansPerCertificate: null,
+  crossProjectSecretSharing: true,
+  secretsFolderRbac: true
+};
+
+export const localEnterpriseFeatures = (): TInstanceFeatures => ({
+  ...getDefaultOnPremFeatures(),
+  ...structuredClone(enterpriseOverrides)
+});
+
 // A cloud org's plan. Without entitlements (License Server unreadable) it's the free tier with cloud defaults.
 export const cloudPlanFeatures = (entitlements: TEntitlementsResponse | null): TInstanceFeatures =>
   withCloudPlanDefaults(
