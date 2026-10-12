@@ -10,6 +10,7 @@ export const envConfig = {
     );
   },
   get INTERCOM_ID() {
+    if (this.ENTERPRISE_BYPASS) return undefined;
     return window?.__INFISICAL_RUNTIME_ENV__?.INTERCOM_ID || import.meta.env.VITE_INTERCOM_ID;
   },
   get POSTHOG_API_KEY() {

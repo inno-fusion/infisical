@@ -84,6 +84,7 @@ export type TDomainDeps = {
     | "LICENSE_SERVER_V2_SERVICE_KEY"
     | "LICENSE_SERVER_URL"
     | "INTERNAL_REGION"
+    | "ENTERPRISE_BYPASS"
     | "isCloud"
     | "isDevelopmentMode"
     | "ALLOW_INTERNAL_IP_CONNECTIONS"

@@ -34,7 +34,7 @@ const buildDeps = () =>
     mailer: { sendMail: vi.fn(), verify: vi.fn() },
     queueService: { queue: vi.fn(), start: vi.fn() },
     cronJob: { register: vi.fn() },
-    envConfig: { isCloud: false, isProductionMode: false }
+    envConfig: { isCloud: false, isProductionMode: false, ENTERPRISE_BYPASS: false }
   }) as unknown as Parameters<typeof createDomains>[0];
 
 describe("createDomains", () => {

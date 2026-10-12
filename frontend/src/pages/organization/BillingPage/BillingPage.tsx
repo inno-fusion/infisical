@@ -17,6 +17,7 @@ import { createNotification } from "@app/components/notifications";
 import { PageTitle } from "@app/components/PageTitle";
 import { OrgPermissionCan } from "@app/components/permissions";
 import { PageHeader } from "@app/components/v3/platform";
+import { envConfig } from "@app/config/env";
 import {
   OrgPermissionBillingActions,
   OrgPermissionSubjects,
@@ -43,6 +44,7 @@ import { Overview } from "./components/Overview";
 import { ProductSheet } from "./components/ProductSheet";
 import { RemoveProductModal } from "./components/RemoveProductModal";
 import { ALL_ORGS_VALUE } from "./components/RootOrgFilter";
+import { OfflineBillingPage } from "./OfflineBillingPage";
 import { useOfflineBilling } from "./useOfflineBilling";
 
 const CONTACT_SALES_URL = "https://infisical.com/talk-to-us";
@@ -57,7 +59,11 @@ const PRICING_TRIAL_INTENTS: Record<string, UpgradeIntent> = {
 
 type BillingFlow = { type: "sheet"; prodId: string };
 
-export const BillingPage = () => {
+// Keep bypass instances out of the live billing hooks entirely.
+export const BillingPage = () =>
+  envConfig.ENTERPRISE_BYPASS ? <OfflineBillingPage /> : <LicensedBillingPage />;
+
+const LicensedBillingPage = () => {
   const { t } = useTranslation();
   const { currentOrg } = useOrganization();
   const { permission } = useOrgPermission();
