@@ -38,7 +38,9 @@
     },
     "i18next": {
       "typescript": "$typescript"
-    }
+    },
+    "form-data": "4.0.6",
+    "protobufjs": "^7.6.6"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -115,7 +117,7 @@
     "fflate": "^0.8.3",
     "file-saver": "^2.0.5",
     "i18next": "^24.1.0",
-    "i18next-http-backend": "^3.0.5",
+    "i18next-http-backend": "4.0.2",
     "js-yaml": "^4.3.2",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^0.544.0",

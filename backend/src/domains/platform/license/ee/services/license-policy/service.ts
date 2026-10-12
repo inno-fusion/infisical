@@ -86,7 +86,10 @@ export class LicensePolicyService implements TLicensePolicyService {
 
   hasOnlineLicense(): boolean {
     return (
-      !this.localEnterprise && !this.isCloud && this.licenseKeyConfig.isValid && this.licenseKeyConfig.type === LicenseType.Online
+      !this.localEnterprise &&
+      !this.isCloud &&
+      this.licenseKeyConfig.isValid &&
+      this.licenseKeyConfig.type === LicenseType.Online
     );
   }
 
