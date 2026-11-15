@@ -43,8 +43,10 @@ vi.mock("@app/lib/aws/s3", () => ({
   createS3Bucket: vi.fn(() => bucketClient)
 }));
 
-const site = vi.hoisted(() => ({ url: "https://app.example.com" as string | undefined, isCloud: true }));
-vi.mock("@app/lib/config/env", () => ({ getConfig: () => ({ SITE_URL: site.url, isCloud: site.isCloud }) }));
+const site = vi.hoisted(() => ({ url: "https://app.example.com" as string | undefined, isCloud: true, bypass: false }));
+vi.mock("@app/lib/config/env", () => ({
+  getConfig: () => ({ SITE_URL: site.url, isCloud: site.isCloud, ENTERPRISE_BYPASS: site.bypass })
+}));
 
 const preflight = vi.hoisted(() => ({
   options: vi.fn(async () => ({
@@ -91,6 +93,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   site.url = "https://app.example.com";
   site.isCloud = true;
+  site.bypass = false;
   instance.storage = { bucket: "instance-bucket", region: "us-east-1", prefix: "infisical" };
 });
 
@@ -126,6 +129,24 @@ describe("default storage", () => {
       .folder({ sessionId: "sess-1" })
       .presignPut({ ...put, retentionDays });
     expect(bucketClient.presignCreateOnlyPut).toHaveBeenCalledWith(
+      expect.objectContaining({ tagging: "retention=30d" })
+    );
+  });
+
+  test("bypass unlimited retention omits expiry tags while preserving finite operator retention", async () => {
+    site.bypass = true;
+    site.isCloud = false;
+    const { service } = build();
+    const location = await service.at({ storageType: ObjectStorageType.Default }).forOrg(ORG_ID);
+    const folder = location.namespace(logs).folder({ sessionId: "sess-1" });
+    await folder.presignPut({ ...put, retentionDays: null });
+    expect(bucketClient.presignCreateOnlyPut).toHaveBeenLastCalledWith(expect.objectContaining({ tagging: undefined }));
+    await folder.presignPut({ ...put, retentionDays: 90 });
+    expect(bucketClient.presignCreateOnlyPut).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tagging: "retention=90d" })
+    );
+    await folder.presignPut(put);
+    expect(bucketClient.presignCreateOnlyPut).toHaveBeenLastCalledWith(
       expect.objectContaining({ tagging: "retention=30d" })
     );
   });

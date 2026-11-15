@@ -22,7 +22,11 @@ describe("enterprise bypass feature set", () => {
       "maxInternalCas",
       "maxCertificates",
       "maxWildcardCertificates",
-      "maxSansPerCertificate"
+      "maxSansPerCertificate",
+      "auditLogsRetentionDays",
+      "auditLogStreamLimit",
+      "honeyTokenLimit",
+      "agentVaultSessionLogRetentionDays"
     ]);
 
     for (const [key, value] of Object.entries(enterprise)) {

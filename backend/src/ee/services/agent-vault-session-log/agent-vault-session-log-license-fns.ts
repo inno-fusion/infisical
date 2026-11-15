@@ -1,5 +1,6 @@
 import { TLicenseServiceFactory } from "@app/ee/services/license/license-service";
 import { TFeatureSet } from "@app/ee/services/license/license-types";
+import { getConfig } from "@app/lib/config/env";
 import { logger } from "@app/lib/logger";
 import { ObjectStorageType } from "@app/services/object-storage/object-storage-types";
 
@@ -74,7 +75,8 @@ export const getSessionLogEntitlement = async (
   return decision;
 };
 
-// For other plan limits null means no limit, but here it still means the default number of days, so that a plan
-// never keeps logs in default storage forever by accident. Make null mean "keep forever" here if that's ever wanted.
-export const getSessionLogRetentionDays = (plan: Pick<TFeatureSet, "agentVaultSessionLogRetentionDays"> | null) =>
-  plan?.agentVaultSessionLogRetentionDays ?? AGENT_VAULT_SESSION_LOG_DEFAULT_RETENTION_DAYS;
+export const getSessionLogRetentionDays = (plan: Pick<TFeatureSet, "agentVaultSessionLogRetentionDays"> | null) => {
+  // Unknown plans keep the safe default; only explicit bypass entitlements remove expiry.
+  if (getConfig()?.ENTERPRISE_BYPASS && plan?.agentVaultSessionLogRetentionDays === null) return null;
+  return plan?.agentVaultSessionLogRetentionDays ?? AGENT_VAULT_SESSION_LOG_DEFAULT_RETENTION_DAYS;
+};

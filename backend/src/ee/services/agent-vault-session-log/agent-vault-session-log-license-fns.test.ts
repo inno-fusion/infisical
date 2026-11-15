@@ -8,6 +8,8 @@ import {
   TSessionLogLicenseService
 } from "./agent-vault-session-log-license-fns";
 
+const bypass = vi.hoisted(() => ({ enabled: false }));
+vi.mock("@app/lib/config/env", () => ({ getConfig: () => ({ ENTERPRISE_BYPASS: bypass.enabled }) }));
 vi.mock("@app/lib/logger", () => ({ logger: { warn: () => {} } }));
 
 describe("getSessionLogEntitlement", () => {
@@ -98,6 +100,17 @@ describe("getSessionLogEntitlement", () => {
     );
     expect(entitlement).toBe("licensed");
     expect(getSessionLogRetentionDays(plan)).toBe(365);
+  });
+
+  test("bypass retains explicit unlimited logs without changing unknown-plan defaults", () => {
+    bypass.enabled = true;
+    try {
+      expect(getSessionLogRetentionDays({ agentVaultSessionLogRetentionDays: null })).toBeNull();
+      expect(getSessionLogRetentionDays({ agentVaultSessionLogRetentionDays: 90 })).toBe(90);
+      expect(getSessionLogRetentionDays(null)).toBe(30);
+    } finally {
+      bypass.enabled = false;
+    }
   });
 
   test("retention is 30 days when the plan doesn't say", () => {

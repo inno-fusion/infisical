@@ -74,7 +74,7 @@ export type TFeatureSet = {
   auditLogs: boolean;
   auditLogsRetentionDays: number | null;
   auditLogStreams: boolean;
-  auditLogStreamLimit: number;
+  auditLogStreamLimit: number | null;
   githubOrgSync: boolean;
   samlSSO: boolean;
   enforceGoogleSSO: boolean;
@@ -111,7 +111,7 @@ export type TFeatureSet = {
   eventSubscriptions: boolean;
   secretShareExternalBranding: boolean;
   honeyTokens: boolean;
-  honeyTokenLimit: number;
+  honeyTokenLimit: number | null;
   secretsBrokering: boolean;
   agentVaultByoS3: boolean;
   agentVaultManagedStorage: boolean;
