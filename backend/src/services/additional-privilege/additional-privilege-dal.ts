@@ -26,6 +26,26 @@ const groupApproverUserIdsByPolicyId = (
 export const additionalPrivilegeDALFactory = (db: TDbClient) => {
   const orm = ormify(db, TableName.AdditionalPrivilege);
 
+  // Approval grants and revocations must be visible immediately, not after replica/cache lag.
+  const findProjectPrivileges = async ({
+    projectId,
+    actorId,
+    actorType
+  }: {
+    projectId: string;
+    actorId: string;
+    actorType: ActorType.USER | ActorType.IDENTITY;
+  }) => {
+    try {
+      return await db(TableName.AdditionalPrivilege)
+        .where({ projectId, [actorType === ActorType.USER ? "actorUserId" : "actorIdentityId"]: actorId })
+        .whereNull("folderId")
+        .select("*");
+    } catch (error) {
+      throw new DatabaseError({ error, name: "Find project additional privileges" });
+    }
+  };
+
   const findWithAccessApprovalStatus = async (filter: TFindFilter<TAdditionalPrivileges>) => {
     const docs = await db
       .replicaNode()(TableName.AdditionalPrivilege)
@@ -210,6 +230,7 @@ export const additionalPrivilegeDALFactory = (db: TDbClient) => {
     ...orm,
     deleteById,
     delete: deleteFn,
+    findProjectPrivileges,
     findWithAccessApprovalStatus,
     isLinkedToAccessApproval,
     findOneForUpdate,
