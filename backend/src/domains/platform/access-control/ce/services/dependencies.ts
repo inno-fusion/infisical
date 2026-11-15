@@ -62,6 +62,12 @@ export type TGrantStore = {
   // identity's name.
   // At a resource scope: active memberships only, no privileges.
   findActorGrants(actor: TPrincipalActor, scope: TGrantScope, options?: TReadOptions): Promise<ActorGrants>;
+  // The actor's project privileges, read from primary: approval grants and revocations must be visible at once.
+  findActorPrivileges(
+    actor: TPrincipalActor,
+    scope: { orgId: string; projectId: string },
+    options?: TReadOptions
+  ): Promise<Privilege[]>;
   // Covers the project, its resources and its org. Changes on any membership, role assignment, custom role,
   // privilege or attribute change, when an identity is renamed, and when a temporary grant ends.
   findGrantsFingerprint(

@@ -51,13 +51,27 @@ export class ActorGrantsService implements TActorGrantsService {
     return this.grantStore.findActorGrants(actor, scope, options);
   }
 
-  getCachedProjectGrants({ actor, orgId, projectId }: { actor: TPrincipalActor; orgId: string; projectId: string }) {
-    return this.actorGrantsCache.getOrLoad({
-      actor,
-      projectId,
-      fingerprint: () => this.grantStore.findGrantsFingerprint(actor, { orgId, projectId }),
-      load: () => this.grantStore.findActorGrants(actor, { scope: AccessScope.Project, orgId, projectId })
-    });
+  async getCachedProjectGrants({
+    actor,
+    orgId,
+    projectId
+  }: {
+    actor: TPrincipalActor;
+    orgId: string;
+    projectId: string;
+  }): Promise<ActorGrants> {
+    const [grants, privileges] = await Promise.all([
+      this.actorGrantsCache.getOrLoad({
+        actor,
+        projectId,
+        fingerprint: () => this.grantStore.findGrantsFingerprint(actor, { orgId, projectId }),
+        load: () => this.grantStore.findActorGrants(actor, { scope: AccessScope.Project, orgId, projectId })
+      }),
+      // Keep memberships and roles cached, but never authorize from cached additional privileges: an approval
+      // grant or revocation must be visible on the next request, not after the cache or replica lag.
+      this.grantStore.findActorPrivileges(actor, { orgId, projectId })
+    ]);
+    return grants.withPrivileges(privileges);
   }
 
   getGrantsFingerprint({ actor, orgId, projectId }: { actor: TPrincipalActor; orgId: string; projectId: string }) {

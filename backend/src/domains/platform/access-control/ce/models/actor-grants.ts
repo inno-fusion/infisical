@@ -87,6 +87,11 @@ export class ActorGrants {
     return Object.fromEntries(this.attributes.map((attribute) => [attribute.key, attribute.value]));
   }
 
+  // Same memberships and attributes, with the privileges a primary read just returned.
+  withPrivileges(privileges: Privilege[]): ActorGrants {
+    return new ActorGrants(this.memberships, privileges, this.attributes, this.actorName);
+  }
+
   // Combines grants from several scopes (e.g. a folder and an account in it).
   merge(other: ActorGrants): ActorGrants {
     return new ActorGrants(

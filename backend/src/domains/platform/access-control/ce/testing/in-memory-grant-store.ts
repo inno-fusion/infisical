@@ -90,6 +90,16 @@ export class InMemoryGrantStore implements TGrantStore {
     });
   }
 
+  async findActorPrivileges(
+    actor: TPrincipalActor,
+    scope: { orgId: string; projectId: string }
+  ): Promise<Privilege[]> {
+    return this.actorPrivileges(actor)
+      .filter((privilege) => privilege.projectId === scope.projectId && !privilege.folderId)
+      .sort(byId)
+      .map((privilege) => Privilege.restore(privilege));
+  }
+
   async findGrantsFingerprint(actor: TPrincipalActor, scope: { orgId: string; projectId: string }): Promise<string> {
     const now = new Date();
     const memberships = this.joinedMemberships(

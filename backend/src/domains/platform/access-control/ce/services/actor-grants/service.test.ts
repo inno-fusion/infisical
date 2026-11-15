@@ -86,6 +86,39 @@ describe("ActorGrantsService.getCachedProjectGrants", () => {
     expect(within.hasMembership).toBe(true);
     expect(after.hasMembership).toBe(false);
   });
+
+  test("should show an added project privilege on the next request within the marker TTL", async () => {
+    // Setup
+    const { service, seed, actor, orgId, projectId, userId, membership } = arrange(10);
+    await membership(ProjectMembershipRole.Member);
+    await service.getCachedProjectGrants({ actor, orgId, projectId });
+
+    // Action
+    const granted = await seed.privilege({ actor: { userId }, orgId, projectId, permissions: ["secrets:read"] });
+    const grants = await service.getCachedProjectGrants({ actor, orgId, projectId });
+
+    // Assert
+    expect(grants.activePrivileges().some((privilege) => privilege.id === granted.id)).toBe(true);
+  });
+
+  test("should drop a revoked project privilege on the next request within the marker TTL", async () => {
+    // Setup
+    const { service, store, seed, actor, orgId, projectId, userId, membership } = arrange(10);
+    await membership(ProjectMembershipRole.Member);
+    const granted = await seed.privilege({ actor: { userId }, orgId, projectId, permissions: ["secrets:read"] });
+    expect(
+      (await service.getCachedProjectGrants({ actor, orgId, projectId })).activePrivileges().some(
+        (privilege) => privilege.id === granted.id
+      )
+    ).toBe(true);
+
+    // Action
+    store.rows.privileges.delete(granted.id);
+    const grants = await service.getCachedProjectGrants({ actor, orgId, projectId });
+
+    // Assert
+    expect(grants.activePrivileges().some((privilege) => privilege.id === granted.id)).toBe(false);
+  });
 });
 
 describe("ActorGrantsService.getActorGrants", () => {

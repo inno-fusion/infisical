@@ -2,7 +2,7 @@ import { Knex } from "knex";
 
 import { AccessScope, RESOURCE_SCOPE, TableName } from "@app/db/schemas";
 import { Actor, TPrincipalActor } from "@app/domains/lib/actor-context";
-import { TReadOptions, TStoreConnection } from "@app/domains/lib/data-access";
+import { ReadFrom, TReadOptions, TStoreConnection } from "@app/domains/lib/data-access";
 import { ActorType } from "@app/lib/auth/actor-types";
 import { generateCacheKeyFromData } from "@app/lib/crypto/cache";
 import { DatabaseError } from "@app/lib/errors";
@@ -37,6 +37,25 @@ export class GrantStore implements TGrantStore {
       return ActorGrants.restore({ memberships, privileges, attributes, actorName });
     } catch (error) {
       throw new DatabaseError({ error, name: "Find actor grants" });
+    }
+  }
+
+  // Primary read: approval grants and revocations must be visible immediately, not after replica lag.
+  async findActorPrivileges(
+    actor: TPrincipalActor,
+    scope: { orgId: string; projectId: string },
+    options?: TReadOptions
+  ): Promise<Privilege[]> {
+    try {
+      const knex = this.connection.reader({ readFrom: ReadFrom.Primary, ...options });
+      const rows = await GrantStore.findPrivileges(knex, actor, {
+        scope: AccessScope.Project,
+        orgId: scope.orgId,
+        projectId: scope.projectId
+      });
+      return rows.map((row) => Privilege.restore(row));
+    } catch (error) {
+      throw new DatabaseError({ error, name: "Find actor privileges" });
     }
   }
 
