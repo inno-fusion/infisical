@@ -375,7 +375,10 @@ type TPermissionServiceFactoryDep = {
   userDAL: Pick<TUserDALFactory, "findById">;
   identityDAL: Pick<TIdentityDALFactory, "findById">;
   roleDAL: Pick<TRoleDALFactory, "find">;
-  additionalPrivilegeDAL: Pick<TAdditionalPrivilegeDALFactory, "find" | "findFolderScopedPrivileges">;
+  additionalPrivilegeDAL: Pick<
+    TAdditionalPrivilegeDALFactory,
+    "find" | "findFolderScopedPrivileges" | "findProjectPrivileges"
+  >;
   groupDAL: Pick<TGroupDALFactory, "find">;
   secretFolderDAL: Pick<TSecretFolderDALFactory, "findSecretPathByFolderIds">;
   orgDAL: Pick<TOrgDALFactory, "findById">;
@@ -788,7 +791,7 @@ export const permissionServiceFactory = ({
         }
       });
 
-      const { permissionData, projectDetails, username } = cached;
+      const { projectDetails, username } = cached;
 
       if (projectDetails.orgId !== actorOrgId) {
         throw new ForbiddenRequestError({ message: "This project does not belong to your selected organization." });
@@ -798,6 +801,15 @@ export const permissionServiceFactory = ({
           message: `The project is of type ${projectDetails.type}. Operations of type ${actionProjectType} are not allowed.`
         });
       }
+
+      // Keep membership roles cached, but never authorize from cached additional privileges.
+      // A live primary read handles both approval/revocation and an older in-flight cache refill.
+      const additionalPrivileges = await additionalPrivilegeDAL.findProjectPrivileges({
+        projectId,
+        actorId,
+        actorType: narrowedActor
+      });
+      const permissionData = cached.permissionData.map((membership) => ({ ...membership, additionalPrivileges }));
 
       // Filtered per request rather than at fetch time, so a temporary grant lapsing takes effect
       // immediately instead of waiting for the cached blob to be refetched.
