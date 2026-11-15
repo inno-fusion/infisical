@@ -26,6 +26,7 @@ const loadPlan = async ({
 }) => {
   const service = licenseServiceFactory({
     envConfig: {
+      ENTERPRISE_BYPASS: false,
       LICENSE_KEY: licenseKey,
       LICENSE_KEY_OFFLINE: undefined,
       LICENSE_SERVER_V2_SERVICE_KEY: undefined,
