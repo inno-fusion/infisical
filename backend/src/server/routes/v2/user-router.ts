@@ -302,7 +302,19 @@ export const registerUserRouter = async (server: FastifyZodProvider) => {
     schema: {
       operationId: "updateUserAuthMethods",
       body: z.object({
-        authMethods: z.nativeEnum(AuthMethod).array().min(1)
+        // Zod 3 array.max still validates every element; reject oversized input first.
+        authMethods: z
+          .unknown()
+          .superRefine((value, ctx) => {
+            if (Array.isArray(value) && value.length > Object.values(AuthMethod).length) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "Too many authentication methods",
+                fatal: true
+              });
+            }
+          })
+          .pipe(z.nativeEnum(AuthMethod).array().min(1).max(Object.values(AuthMethod).length))
       }),
       response: {
         200: z.object({
@@ -310,7 +322,7 @@ export const registerUserRouter = async (server: FastifyZodProvider) => {
         })
       }
     },
-    preHandler: verifyAuth([AuthMode.JWT, AuthMode.API_KEY], { requireOrg: false }),
+    onRequest: verifyAuth([AuthMode.JWT, AuthMode.API_KEY], { requireOrg: false }),
     handler: async (req) => {
       const user = await server.services.user.updateAuthMethods(req.permission.id, req.body.authMethods);
       return { user };

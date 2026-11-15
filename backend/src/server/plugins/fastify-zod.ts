@@ -8,6 +8,8 @@ import type { FastifySerializerCompiler } from "fastify/types/schema";
 import type { z, ZodAny, ZodTypeAny } from "zod";
 import { PostProcessCallback, zodToJsonSchema } from "zod-to-json-schema";
 
+import { assertRequestValidationBudget } from "./request-validation-budget";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type FreeformRecord = Record<string, any>;
 
@@ -277,6 +279,7 @@ export const validatorCompiler: FastifySchemaCompiler<ZodAny> =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (data): any => {
     try {
+      assertRequestValidationBudget(data);
       return { value: schema.parse(data) };
     } catch (error) {
       return { error };

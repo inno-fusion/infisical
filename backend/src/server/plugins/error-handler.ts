@@ -38,6 +38,8 @@ import {
 import { toHttpError } from "@app/server/lib/domain-errors";
 import { OauthTokenError, OauthTokenErrorCode, toErrorDescription } from "@app/services/oauth-client/oauth-token-error";
 
+import { getBoundedValidationIssues } from "./request-validation-budget";
+
 enum JWTErrors {
   JwtExpired = "jwt expired",
   JwtMalformed = "jwt malformed",
@@ -99,6 +101,7 @@ export const fastifyErrHandler = fastifyPlugin(async (server: FastifyZodProvider
   });
 
   const respond = (error: Error, req: FastifyRequest, res: FastifyReply) => {
+    const validationIssues = error instanceof ZodError ? getBoundedValidationIssues(error) : undefined;
     // Expected client errors don't need stack traces. Log them without the Error object to
     // avoid stack serialization; keep full-stack logging for unexpected / server errors.
     const isExpectedClientError =
@@ -127,13 +130,13 @@ export const fastifyErrHandler = fastifyPlugin(async (server: FastifyZodProvider
         {
           reqId: req.id,
           errorName: error.name,
-          errorMessage: error.message,
+          errorMessage: validationIssues ? "Request validation failed" : error.message,
           route: req.routeOptions?.url,
           method: req.method,
           orgId: req.auth?.orgId,
           realIp: req.realIp,
           actor: req.auth?.actor,
-          details: (error as { details?: unknown }).details
+          details: validationIssues ?? (error as { details?: unknown }).details
         },
         `client error: ${error.name}`
       );
@@ -312,7 +315,7 @@ export const fastifyErrHandler = fastifyPlugin(async (server: FastifyZodProvider
         reqId: req.id,
         statusCode: HttpStatusCodes.UnprocessableContent,
         error: "ValidationFailure",
-        message: error.issues
+        message: validationIssues
       });
     } else if (error instanceof ForbiddenError) {
       void res.status(HttpStatusCodes.Forbidden).send({
