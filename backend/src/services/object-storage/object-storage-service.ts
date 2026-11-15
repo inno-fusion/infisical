@@ -179,6 +179,8 @@ export const objectStorageServiceFactory = ({
   };
 
   const $retentionTag = (retentionDays?: number | null) => {
+    // Operator bucket lifecycle rules still apply when no plan expiry tag is emitted.
+    if (getConfig()?.ENTERPRISE_BYPASS && retentionDays === null) return undefined;
     let days = retentionDays ?? DEFAULT_RETENTION_DAYS;
     if (!Number.isSafeInteger(days) || days < 1) {
       logger.warn(`objectStorage: retention days '${String(retentionDays)}' isn't a positive whole number, using 30`);

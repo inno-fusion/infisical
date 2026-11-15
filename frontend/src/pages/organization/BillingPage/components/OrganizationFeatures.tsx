@@ -22,7 +22,7 @@ const ORG_FEATURES: {
     label: "Audit log streaming",
     isEnabled: (plan) => plan.auditLogStreams,
     detail: (plan) =>
-      plan.auditLogStreamLimit > 0
+      plan.auditLogStreamLimit !== null && plan.auditLogStreamLimit > 0
         ? `up to ${plan.auditLogStreamLimit} ${plan.auditLogStreamLimit === 1 ? "stream" : "streams"}`
         : null
   },

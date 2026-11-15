@@ -43,7 +43,7 @@ export type SubscriptionPlan = {
   auditLogs: boolean;
   dynamicSecret: boolean;
   auditLogsRetentionDays: number | null;
-  auditLogStreamLimit: number;
+  auditLogStreamLimit: number | null;
   auditLogStreams: boolean;
   customAlerts: boolean;
   pitRecovery: boolean;
@@ -122,12 +122,12 @@ export type SubscriptionPlan = {
   secretShareExternalBranding: boolean;
   emailDomainVerification: boolean;
   honeyTokens: boolean;
-  honeyTokenLimit: number;
+  honeyTokenLimit: number | null;
   secretsBrokering: boolean;
   agentVaultByoS3: boolean;
   agentVaultManagedStorage: boolean;
   agentVaultHooks: boolean;
-  // null means 30 days.
+  // Null is unlimited only for local enterprise; otherwise it means 30 days.
   agentVaultSessionLogRetentionDays: number | null;
   pam?: boolean | null;
   agentVault?: boolean | null;
