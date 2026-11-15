@@ -1402,12 +1402,23 @@ export const secretV2BridgeServiceFactory = ({
       ...params
     } = dto;
 
+    const { permission } = await permissionService.getProjectPermission({
+      actor,
+      actorId,
+      projectId,
+      actorAuthMethod,
+      actorOrgId,
+      actionProjectType: ActionProjectType.SecretManager
+    });
+    throwIfMissingSecretReadValueOrDescribePermission(permission, ProjectPermissionSecretActions.DescribeSecret);
+
+    // Conditional reads must resolve live grants, expiry and OAuth scope before trusting an ETag.
+    // Bind both response caches to that effective ability, including actor type and organization.
+    const permissionHash = generateCacheKeyFromData({ actor, actorOrgId, rules: permission.rules });
     let permissionFingerprint = "";
 
     if (actor === ActorType.USER || actor === ActorType.IDENTITY) {
-      // The fingerprint of the permission this request is answered with, read from the permission cache's own
-      // marker. It gates only the ETag cache; the real check is still getProjectPermission below. It includes the
-      // project's folder version, so folder grants are covered, at the cost of any folder change churning the ETag.
+      // Retain folder-version invalidation from the upstream permission cache marker.
       permissionFingerprint = await permissionService.getProjectPermissionCacheFingerprint({
         actor,
         actorId,
@@ -1435,7 +1446,7 @@ export const secretV2BridgeServiceFactory = ({
       throwOnMissingReadValuePermission,
       ...params
     });
-    const etagField = `${actorId}:${permissionFingerprint}:${requestParamsHash}`;
+    const etagField = `${actorId}:${permissionFingerprint}:${permissionHash}:${requestParamsHash}`;
 
     const hasIfNoneMatch = ifNoneMatch !== undefined;
     let etagMissReason: SecretEtagMissReason | undefined;
@@ -1448,16 +1459,6 @@ export const secretV2BridgeServiceFactory = ({
       }
       etagMissReason = storedEtag ? SecretEtagMissReason.VALUE_DIFFERS : SecretEtagMissReason.FIELD_ABSENT;
     }
-
-    const { permission } = await permissionService.getProjectPermission({
-      actor,
-      actorId,
-      projectId,
-      actorAuthMethod,
-      actorOrgId,
-      actionProjectType: ActionProjectType.SecretManager
-    });
-    throwIfMissingSecretReadValueOrDescribePermission(permission, ProjectPermissionSecretActions.DescribeSecret);
 
     recordSecretReadMetric({
       environment,
@@ -1472,7 +1473,7 @@ export const secretV2BridgeServiceFactory = ({
       version: secretDalVersion,
       actorId,
       permissionFingerprint,
-      permissionHash: generateCacheKeyFromData(permission.rules),
+      permissionHash,
       requestParamsHash
     });
 
