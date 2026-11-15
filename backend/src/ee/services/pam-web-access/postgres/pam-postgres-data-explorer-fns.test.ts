@@ -8,7 +8,8 @@ import {
 
 const listenOnFreePort = async (server: net.Server) => {
   await new Promise<void>((resolve) => {
-    server.listen(0, "localhost", resolve);
+    // Match setupGatewayProxy's IPv4 loopback listener rather than resolving localhost for the bind.
+    server.listen(0, "127.0.0.1", resolve);
   });
   return (server.address() as AddressInfo).port;
 };
