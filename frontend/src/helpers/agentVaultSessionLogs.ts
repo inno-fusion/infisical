@@ -1,3 +1,4 @@
+import { envConfig } from "@app/config/env";
 import { AgentVaultSessionLogStorageType } from "@app/hooks/api/agentVault/enums";
 import { TAgentVaultSessionLogSettings } from "@app/hooks/api/agentVault/types";
 import { SubscriptionPlan } from "@app/hooks/api/subscriptions/types";
@@ -21,7 +22,10 @@ export const isAgentVaultSessionLogStorageOnPlan = (
 
 export const getAgentVaultSessionLogRetentionDays = (
   plan: Pick<TSessionLogPlan, "agentVaultSessionLogRetentionDays">
-) => plan.agentVaultSessionLogRetentionDays ?? DEFAULT_RETENTION_DAYS;
+) => {
+  if (envConfig.ENTERPRISE_BYPASS && plan.agentVaultSessionLogRetentionDays === null) return null;
+  return plan.agentVaultSessionLogRetentionDays ?? DEFAULT_RETENTION_DAYS;
+};
 
 // On, but not recording because the plan doesn't include the storage, saved or not.
 export const isAgentVaultSessionLogBlockedByPlan = (

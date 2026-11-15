@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AgentVaultSessionLogStorageType } from "@app/hooks/api/agentVault/enums";
 import { TAgentVaultSessionLogSettings } from "@app/hooks/api/agentVault/types";
@@ -12,6 +12,15 @@ import {
   isInfisicalLogHost,
   isInfisicalSessionEndpointRequest
 } from "./agentVaultSessionLogs";
+
+const bypass = vi.hoisted(() => ({ enabled: false }));
+vi.mock("@app/config/env", () => ({
+  envConfig: {
+    get ENTERPRISE_BYPASS() {
+      return bypass.enabled;
+    }
+  }
+}));
 
 const defaultStorage = { type: AgentVaultSessionLogStorageType.Default } as const;
 const externalStorage = {
@@ -43,6 +52,20 @@ describe("agent vault session log helpers", () => {
     expect(
       isAgentVaultSessionLogStorageOnPlan(AgentVaultSessionLogStorageType.External, externalOnly)
     ).toBe(true);
+  });
+
+  it("preserves explicit unlimited retention only with bypass enabled", () => {
+    bypass.enabled = true;
+    try {
+      expect(
+        getAgentVaultSessionLogRetentionDays({ agentVaultSessionLogRetentionDays: null })
+      ).toBeNull();
+      expect(getAgentVaultSessionLogRetentionDays({ agentVaultSessionLogRetentionDays: 90 })).toBe(
+        90
+      );
+    } finally {
+      bypass.enabled = false;
+    }
   });
 
   it("uses 30 days when the plan doesn't set a retention", () => {

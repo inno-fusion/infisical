@@ -116,6 +116,10 @@ export const SessionLogModal = ({ isOpen, onOpenChange, onSaved, onEditCredentia
   const [isConfirmOffOpen, setIsConfirmOffOpen] = useState(false);
 
   const retentionDays = getAgentVaultSessionLogRetentionDays(subscription);
+  const defaultStorageDescription =
+    retentionDays === null
+      ? "No plan retention cap. Bucket lifecycle rules still apply."
+      : `Kept ${retentionDays} days. Nothing to set up.`;
   const isOnPlan = (type: AgentVaultSessionLogStorageType) =>
     isAgentVaultSessionLogStorageOnPlan(type, subscription);
   const savedExternal =
@@ -238,7 +242,7 @@ export const SessionLogModal = ({ isOpen, onOpenChange, onSaved, onEditCredentia
       icon: <CloudIcon />,
       isUnavailable: !isDefaultStorageConfigured,
       description: isDefaultStorageConfigured
-        ? `Kept ${retentionDays} days. Nothing to set up.`
+        ? defaultStorageDescription
         : "Not set up on this instance. Contact your server administrator."
     },
     {
@@ -553,7 +557,7 @@ export const SessionLogModal = ({ isOpen, onOpenChange, onSaved, onEditCredentia
                     <TriangleAlertIcon />
                     <AlertDescription>
                       {settings?.storage.type === AgentVaultSessionLogStorageType.Default
-                        ? `Logs in default storage won't show after switching, and keep their ${retentionDays}-day retention.`
+                        ? "Logs in default storage won't show after switching and keep their original bucket retention settings."
                         : "Logs in your bucket won't show after switching. They stay in the bucket."}
                     </AlertDescription>
                   </Alert>
