@@ -1408,14 +1408,24 @@ export const secretV2BridgeServiceFactory = ({
       ...params
     } = dto;
 
+    const { permission } = await permissionService.getProjectPermission({
+      actor,
+      actorId,
+      projectId,
+      actorAuthMethod,
+      actorOrgId,
+      actionProjectType: ActionProjectType.SecretManager
+    });
+    throwIfMissingSecretReadValueOrDescribePermission(permission, ProjectPermissionSecretActions.DescribeSecret);
+
+    // Conditional reads must resolve live grants, expiry and OAuth scope before trusting an ETag.
+    // Bind both response caches to that effective ability, including actor type and organization.
+    const permissionHash = generateCacheKeyFromData({ actor, actorOrgId, rules: permission.rules });
     let permissionFingerprint = "";
 
     if (actor === ActorType.USER || actor === ActorType.IDENTITY) {
-      // Cache the fingerprint for the marker window so repeated polls skip the per-request DB query.
-      // Same 10s TTL as getProjectPermission's marker, so no new staleness. This gates only the Etag
-      // cache, the real permission check is still done on the getProjectPermission call. It is the same
-      // fingerprint that validates the permission cache, so folder grants are covered here too — at the
-      // cost of its project-wide folder-version half churning this ETag on any folder change.
+      // Retain the cached fingerprint for folder-version invalidation, never as authorization evidence.
+      // The freshly resolved ability hash also changes when grants expire or narrow inside its TTL.
       permissionFingerprint = await withCache({
         keyStore,
         key: KeyStorePrefixes.SecretPermissionFingerprint(projectId, actor, actorId),
@@ -1448,7 +1458,7 @@ export const secretV2BridgeServiceFactory = ({
       throwOnMissingReadValuePermission,
       ...params
     });
-    const etagField = `${actorId}:${permissionFingerprint}:${requestParamsHash}`;
+    const etagField = `${actorId}:${permissionFingerprint}:${permissionHash}:${requestParamsHash}`;
 
     const hasIfNoneMatch = ifNoneMatch !== undefined;
     let etagMissReason: SecretEtagMissReason | undefined;
@@ -1461,16 +1471,6 @@ export const secretV2BridgeServiceFactory = ({
       }
       etagMissReason = storedEtag ? SecretEtagMissReason.VALUE_DIFFERS : SecretEtagMissReason.FIELD_ABSENT;
     }
-
-    const { permission } = await permissionService.getProjectPermission({
-      actor,
-      actorId,
-      projectId,
-      actorAuthMethod,
-      actorOrgId,
-      actionProjectType: ActionProjectType.SecretManager
-    });
-    throwIfMissingSecretReadValueOrDescribePermission(permission, ProjectPermissionSecretActions.DescribeSecret);
 
     recordSecretReadMetric({
       environment,
@@ -1485,7 +1485,7 @@ export const secretV2BridgeServiceFactory = ({
       version: secretDalVersion,
       actorId,
       permissionFingerprint,
-      permissionHash: generateCacheKeyFromData(permission.rules),
+      permissionHash,
       requestParamsHash
     });
 
