@@ -5,10 +5,7 @@ import { describe, expect, test } from "vitest";
 describe("bypass billing UI boundary", () => {
   test("bypass never mounts live billing hooks and licensed mode retains upstream billing", () => {
     const page = readFileSync(new URL("./BillingPage.tsx", import.meta.url), "utf8");
-    const wrapper = page.slice(
-      page.indexOf("export const BillingPage"),
-      page.indexOf("const LicensedBillingPage")
-    );
+    const wrapper = page.slice(page.indexOf("export const BillingPage"));
     expect(wrapper).toContain("envConfig.ENTERPRISE_BYPASS");
     expect(wrapper).toContain("<OfflineBillingPage");
     expect(wrapper).toContain("<LicensedBillingPage");

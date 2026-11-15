@@ -59,10 +59,6 @@ const PRICING_TRIAL_INTENTS: Record<string, UpgradeIntent> = {
 
 type BillingFlow = { type: "sheet"; prodId: string };
 
-// Keep bypass instances out of the live billing hooks entirely.
-export const BillingPage = () =>
-  envConfig.ENTERPRISE_BYPASS ? <OfflineBillingPage /> : <LicensedBillingPage />;
-
 const LicensedBillingPage = () => {
   const { t } = useTranslation();
   const { currentOrg } = useOrganization();
@@ -419,3 +415,7 @@ const LicensedBillingPage = () => {
     </>
   );
 };
+
+// Keep bypass instances out of the live billing hooks entirely.
+export const BillingPage = () =>
+  envConfig.ENTERPRISE_BYPASS ? <OfflineBillingPage /> : <LicensedBillingPage />;
