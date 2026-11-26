@@ -130,6 +130,7 @@ const enterpriseOverrides: Partial<TInstanceFeatures> = {
   secretShareExternalBranding: true,
   honeyTokens: true,
   honeyTokenLimit: null,
+  agentVault: true,
   agentVaultByoS3: true,
   agentVaultManagedStorage: true,
   agentVaultSessionLogRetentionDays: null,

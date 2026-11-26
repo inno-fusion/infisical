@@ -97,7 +97,7 @@ export const registerServeUI = async (
     }
 
     // Inject GTM/analytics CSP domains only for Infisical Cloud deployments
-    if (appCfg.isCloud) {
+    if (appCfg.isCloud && !appCfg.ENTERPRISE_BYPASS) {
       const cloudCspExtensions: Record<string, string[]> = {
         "script-src": [
           "https://www.googletagmanager.com",

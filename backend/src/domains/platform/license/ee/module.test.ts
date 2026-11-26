@@ -7,7 +7,7 @@ import { InstanceFeature, InstanceType, LicenseModule, Meter, PlanFeature, PlanL
 import { LicenseEeModule, TLicenseEeDeps } from "./module";
 
 vi.mock("@app/lib/crypto", () => ({ verifyOfflineLicense: vi.fn() }));
-vi.mock("@app/lib/logger", () => ({ logger: { info: vi.fn() } }));
+vi.mock("@app/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
 
 const orgId = "11111111-1111-4111-8111-111111111111";
 
@@ -58,8 +58,14 @@ describe("LicenseEeModule", () => {
     expect(Object.values(InstanceFeature).every((feature) => instance.has(feature))).toBe(true);
     expect(Object.values(PlanFeature).every((feature) => plan.has(feature))).toBe(true);
     expect(Object.values(PlanProduct).every((product) => plan.allows(product))).toBe(true);
+    expect(plan.grants(PlanProduct.AgentVault)).toBe(true);
     expect(Object.values(PlanLimit).every((limit) => plan.limit(limit) === null)).toBe(true);
-    expect(plan.toJSON()).toMatchObject({ slug: "enterprise", isOffline: true, agentVaultSessionLogRetentionDays: null });
+    expect(plan.toJSON()).toMatchObject({
+      slug: "enterprise",
+      isOffline: true,
+      auditLogsRetentionDays: null,
+      agentVaultSessionLogRetentionDays: null
+    });
     expect(licenseService.getInstanceEntitlements()).toBe(instance);
     expect(startLocalRefresh).not.toHaveBeenCalled();
     expect(register).toHaveBeenCalledWith(expect.objectContaining({ name: "license-usage-flush", enabled: false }));
