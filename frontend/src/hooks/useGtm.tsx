@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 
+import { envConfig } from "@app/config/env";
 import { isInfisicalCloud } from "@app/helpers/platform";
 
 const GTM_ID = "GTM-WL5C7MWT";
 
 export const GtmHead = () => {
-  const shouldLoad = isInfisicalCloud();
+  const shouldLoad = !envConfig.ENTERPRISE_BYPASS && isInfisicalCloud();
 
   useEffect(() => {
     if (!shouldLoad) return undefined;

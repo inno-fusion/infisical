@@ -29,7 +29,7 @@ FROM base AS frontend-dependencies
 
 WORKDIR /app
 
-COPY frontend/package.json frontend/package-lock.json  ./
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 
 # Install dependencies
 RUN npm ci --ignore-scripts
@@ -114,7 +114,7 @@ RUN apt-get update && apt-get install -y \
 RUN groupadd --system --gid 1001 nodejs
 RUN useradd --system --uid 1001 --gid nodejs non-root-user
 
-COPY backend/package*.json ./
+COPY backend/package*.json backend/.npmrc ./
 RUN npm ci
 
 COPY /backend .
@@ -152,7 +152,7 @@ RUN apt-get update && apt-get install -y \
     freetds-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY backend/package*.json ./
+COPY backend/package*.json backend/.npmrc ./
 RUN npm ci --omit=dev
 # Test folders these packages publish, with sample private keys that image scanners flag
 RUN rm -rf node_modules/@fastify/reply-from/test node_modules/ssh2/test node_modules/universal-github-app-jwt/test
