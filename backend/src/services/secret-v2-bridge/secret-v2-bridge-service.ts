@@ -1334,7 +1334,13 @@ export const secretV2BridgeServiceFactory = ({
       throwOnMissingReadValuePermission,
       ...params
     });
-    const etagField = `${actorId}:${permissionFingerprint}:${requestParamsHash}`;
+    // Conditional reads must resolve live grants, expiry and OAuth scope before trusting an ETag.
+    // Bind the ETag field to that effective ability, including actor type and organization.
+    const { permission } = await secretsPermissionService.getSecretsPermission({ actor, projectId });
+    SecretReadAccess.assert(permission, ProjectPermissionSecretActions.DescribeSecret);
+    const permissionHash = generateCacheKeyFromData({ actor, actorOrgId, rules: permission.rules });
+
+    const etagField = `${actorId}:${permissionFingerprint}:${permissionHash}:${requestParamsHash}`;
 
     const hasIfNoneMatch = ifNoneMatch !== undefined;
     let etagMissReason: SecretEtagMissReason | undefined;
@@ -1347,9 +1353,6 @@ export const secretV2BridgeServiceFactory = ({
       }
       etagMissReason = storedEtag ? SecretEtagMissReason.VALUE_DIFFERS : SecretEtagMissReason.FIELD_ABSENT;
     }
-
-    const { permission } = await secretsPermissionService.getSecretsPermission({ actor, projectId });
-    SecretReadAccess.assert(permission, ProjectPermissionSecretActions.DescribeSecret);
 
     recordSecretReadMetric({
       environment,
@@ -1364,7 +1367,7 @@ export const secretV2BridgeServiceFactory = ({
       version: secretDalVersion,
       actorId,
       permissionFingerprint,
-      permissionHash: generateCacheKeyFromData(permission.rules),
+      permissionHash,
       requestParamsHash
     });
 
