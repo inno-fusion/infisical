@@ -1,7 +1,8 @@
 import { TDomainQueue } from "@app/domains/lib/jobs";
 import { FakeQueue } from "@app/domains/lib/jobs/testing/fake-queue";
 import { InMemoryKeyStore } from "@app/domains/lib/key-store/testing/in-memory-key-store";
-import { FakeOrganizationsProjectsService } from "@app/domains/platform/organizations-projects/ce/testing/fake-organizations-projects-service";
+import { FakeOrganizationsService } from "@app/domains/platform/organizations/ce/testing/fake-organizations-service";
+import { zeroProductCounters } from "@app/domains/platform/license/ce/testing/build-license";
 
 import { InstanceFeature, InstanceType, LicenseModule, Meter, PlanFeature, PlanLimit, PlanProduct } from "../ce/module";
 import { LicenseEeModule, TLicenseEeDeps } from "./module";
@@ -12,7 +13,10 @@ vi.mock("@app/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }))
 const orgId = "11111111-1111-4111-8111-111111111111";
 
 const build = async (envConfig: TLicenseEeDeps["envConfig"]) => {
-  const ee = new LicenseEeModule({ envConfig });
+  const ee = new LicenseEeModule({
+    envConfig,
+    instanceOrgs: { findOldestRootOrgId: async () => orgId }
+  });
   const queue = new FakeQueue();
   const register = vi.fn();
   const startLocalRefresh = vi.fn(() => ({ stop: () => undefined }));
@@ -24,9 +28,8 @@ const build = async (envConfig: TLicenseEeDeps["envConfig"]) => {
     startLocalRefresh,
     licensePolicyService: ee.licensePolicyService,
     licenseServer: ee.licenseServerClient,
-    organizationsProjectsService: new FakeOrganizationsProjectsService().setRoot(orgId, orgId),
-    usageCounters: []
   });
+  module.register({ orgDirectory: new FakeOrganizationsService(), usageCounters: zeroProductCounters() });
   module.start();
   return { ee, module, queue, register, startLocalRefresh };
 };
